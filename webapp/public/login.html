@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Mi Space Login</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="navbar">Mi Space Premium PG</div>
+
+<div class="container">
+  <h1>Admin Login</h1>
+
+  <input id="username" placeholder="Username">
+  <input id="password" type="password" placeholder="Password">
+
+  <button id="login-button" onclick="login()">Login</button>
+  <p id="error-msg" style="color:red;display:none;margin-top:12px;"></p>
+</div>
+
+<script>
+async function login() {
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value.trim();
+  const errorMsg = document.getElementById('error-msg');
+  errorMsg.style.display = 'none';
+
+  if (!username || !password) {
+    errorMsg.textContent = 'Please enter username and password';
+    errorMsg.style.display = 'block';
+    return;
+  }
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      errorMsg.textContent = data.error || 'Login failed';
+      errorMsg.style.display = 'block';
+      return;
+    }
+    localStorage.setItem('token', data.token);
+    localStorage.setItem('username', data.username);
+    window.location.href = '/dashboard.html';
+  } catch {
+    errorMsg.textContent = 'Server error. Please try again.';
+    errorMsg.style.display = 'block';
+  }
+}
+</script>
+</body>
+</html>

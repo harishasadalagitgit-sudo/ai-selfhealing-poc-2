@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="navbar">
+  Mi Space Dashboard
+  <button id="logout-btn" onclick="logout()" style="float:right;font-size:14px;padding:8px 16px;margin-top:-4px;">Logout</button>
+</div>
+
+<div class="container">
+  <h1 id="welcome-msg">Dashboard</h1>
+
+  <div class="card-grid">
+    <div class="card" id="total-rooms">-- Rooms</div>
+    <div class="card" id="occupied-rooms">-- Occupied</div>
+    <div class="card" id="vacant-rooms">-- Vacant</div>
+    <div class="card" id="my-bookings">-- My Bookings</div>
+  </div>
+
+  <br><br>
+
+  <button id="manage-rooms-btn" onclick="gotoRooms()">Manage Rooms</button>
+  <button id="booking-btn" onclick="gotoBooking()">New Booking</button>
+</div>
+
+<script>
+  const token = localStorage.getItem('token');
+  const username = localStorage.getItem('username') || '';
+  if (!token) { window.location.href = '/login.html'; }
+
+  document.getElementById('welcome-msg').textContent = `Welcome, ${username}`;
+
+  async function loadStats() {
+    const res = await fetch('/api/stats', { headers: { Authorization: `Bearer ${token}` } });
+    if (res.status === 401) { window.location.href = '/login.html'; return; }
+    const data = await res.json();
+    document.getElementById('total-rooms').textContent = `${data.totalRooms} Rooms`;
+    document.getElementById('occupied-rooms').textContent = `${data.totalRooms - data.availableRooms} Occupied`;
+    document.getElementById('vacant-rooms').textContent = `${data.availableRooms} Vacant`;
+    document.getElementById('my-bookings').textContent = `${data.myBookings} My Bookings`;
+  }
+
+  function gotoRooms() { window.location.href = '/rooms.html'; }
+  function gotoBooking() { window.location.href = '/booking.html'; }
+
+  async function logout() {
+    await fetch('/api/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+    localStorage.clear();
+    window.location.href = '/login.html';
+  }
+
+  loadStats();
+</script>
+</body>
+</html>

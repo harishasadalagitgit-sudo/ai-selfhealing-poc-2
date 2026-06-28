@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Booking</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="navbar">
+  New Booking
+  <button id="back-btn" onclick="window.location.href='/dashboard.html'" style="float:right;font-size:14px;padding:8px 16px;margin-top:-4px;">&#8592; Back</button>
+</div>
+
+<div class="container">
+  <h1>Create Booking</h1>
+
+  <input id="guest-name" placeholder="Guest Name">
+
+  <select id="room-select">
+    <option value="">-- Select Room --</option>
+  </select>
+
+  <input id="check-in" type="date">
+  <input id="check-out" type="date">
+
+  <button id="booking-submit" onclick="submitBooking()">Submit Booking</button>
+
+  <p id="booking-error" style="color:red;display:none;"></p>
+  <p id="success-msg" style="color:green;display:none;"></p>
+
+  <hr style="margin:30px 0;">
+  <h2>My Bookings</h2>
+  <div id="bookings-list"><p>Loading...</p></div>
+</div>
+
+<script>
+  const token = localStorage.getItem('token');
+  if (!token) { window.location.href = '/login.html'; }
+
+  async function loadRooms() {
+    const res = await fetch('/api/rooms', { headers: { Authorization: `Bearer ${token}` } });
+    if (res.status === 401) { window.location.href = '/login.html'; return; }
+    const rooms = await res.json();
+    const select = document.getElementById('room-select');
+    rooms.filter(r => r.available).forEach(r => {
+      const opt = document.createElement('option');
+      opt.value = r.id;
+      opt.textContent = `${r.name} (${r.type}) — $${r.price}/night`;
+      select.appendChild(opt);
+    });
+    const params = new URLSearchParams(window.location.search);
+    const preselect = params.get('roomId');
+    if (preselect) select.value = preselect;
+  }
+
+  async function loadBookings() {
+    const res = await fetch('/api/bookings', { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) return;
+    const bookings = await res.json();
+    const container = document.getElementById('bookings-list');
+    if (!bookings.length) {
+      container.innerHTML = '<p id="no-bookings-msg">No bookings yet.</p>';
+      return;
+    }
+    container.innerHTML = bookings.map(b => `
+      <div class="card booking-card" id="booking-${b.id}" style="margin-bottom:12px;text-align:left;">
+        <strong>${b.roomName}</strong> — ${b.guestName}<br>
+        ${b.checkIn} to ${b.checkOut} —
+        <span id="booking-status-${b.id}" class="booking-status">${b.status}</span>
+        ${b.status === 'confirmed'
+          ? `<button class="cancel-booking-btn" onclick="cancelBooking('${b.id}')">Cancel</button>`
+          : ''}
+      </div>
+    `).join('');
+  }
+
+  async function submitBooking() {
+    const guestName = document.getElementById('guest-name').value.trim();
+    const roomId = document.getElementById('room-select').value;
+    const checkIn = document.getElementById('check-in').value;
+    const checkOut = document.getElementById('check-out').value;
+    const errorEl = document.getElementById('booking-error');
+    const successEl = document.getElementById('success-msg');
+
+    errorEl.style.display = 'none';
+    successEl.style.display = 'none';
+
+    if (!guestName || !roomId || !checkIn || !checkOut) {
+      errorEl.textContent = 'All fields are required';
+      errorEl.style.display = 'block';
+      return;
+    }
+
+    const res = await fetch('/api/bookings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ roomId: Number(roomId), guestName, checkIn, checkOut }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      errorEl.textContent = data.error || 'Booking failed';
+      errorEl.style.display = 'block';
+      return;
+    }
+    successEl.textContent = `Booking confirmed! ID: ${data.id}`;
+    successEl.style.display = 'block';
+    document.getElementById('guest-name').value = '';
+    document.getElementById('check-in').value = '';
+    document.getElementById('check-out').value = '';
+    loadBookings();
+  }
+
+  async function cancelBooking(id) {
+    await fetch(`/api/bookings/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+    loadBookings();
+  }
+
+  loadRooms();
+  loadBookings();
+</script>
+</body>
+</html>

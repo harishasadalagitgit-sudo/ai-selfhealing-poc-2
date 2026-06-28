@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Rooms</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="navbar">
+  Room Management
+  <button id="back-btn" onclick="window.location.href='/dashboard.html'" style="float:right;font-size:14px;padding:8px 16px;margin-top:-4px;">&#8592; Back</button>
+</div>
+
+<div class="container">
+  <h1>Rooms</h1>
+
+  <div id="rooms-filter" style="margin-bottom:16px;">
+    <label>Filter by type:</label>
+    <select id="type-filter" onchange="loadRooms()">
+      <option value="">All</option>
+      <option value="Single">Single</option>
+      <option value="Double">Double</option>
+      <option value="Suite">Suite</option>
+    </select>
+  </div>
+
+  <table id="rooms-table" border="1" width="100%">
+    <thead>
+      <tr>
+        <th>Room</th>
+        <th>Type</th>
+        <th>Price/night</th>
+        <th>Capacity</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="rooms-body">
+      <tr><td colspan="6">Loading...</td></tr>
+    </tbody>
+  </table>
+
+  <br>
+  <button id="add-room-btn" onclick="alert('Add room feature coming soon')">Add Room</button>
+</div>
+
+<script>
+  const token = localStorage.getItem('token');
+  if (!token) { window.location.href = '/login.html'; }
+
+  async function loadRooms() {
+    const type = document.getElementById('type-filter').value;
+    const url = type ? `/api/rooms?type=${encodeURIComponent(type)}` : '/api/rooms';
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+    if (res.status === 401) { window.location.href = '/login.html'; return; }
+    const rooms = await res.json();
+    const tbody = document.getElementById('rooms-body');
+    if (!rooms.length) {
+      tbody.innerHTML = '<tr><td colspan="6">No rooms found</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rooms.map(r => `
+      <tr class="room-row" data-room-id="${r.id}">
+        <td>${r.name}</td>
+        <td class="room-type">${r.type}</td>
+        <td>$${r.price}</td>
+        <td>${r.capacity}</td>
+        <td id="status-${r.id}" class="room-status">${r.available ? 'Available' : 'Occupied'}</td>
+        <td><button class="book-room-btn" onclick="window.location.href='/booking.html?roomId=${r.id}'" ${!r.available ? 'disabled' : ''}>Book</button></td>
+      </tr>
+    `).join('');
+  }
+
+  loadRooms();
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "name": "ai-selfhealing-poc",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "webapp": "ts-node webapp/server.ts",
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui",
+    "heal": "ts-node ai-engine/main.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "AI self-healing Playwright tests using Phi-3 (Ollama)",
+  "dependencies": {
+    "express": "^5.2.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.61.0",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.0.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^6.0.3"
+  }
+}
